@@ -27,7 +27,23 @@ st.markdown("""
 <style>
 html, body, [class*="css"] { font-family:'IBM Plex Sans',sans-serif; }
 .stApp { background:#F4F3EF; color:#18181B; }
+[data-testid="stAppViewContainer"] .main { background:#F4F3EF !important; color:#18181B !important; color-scheme:light; }
 [data-testid="stHeader"] { background:rgba(244,243,239,.96); }
+[data-testid="stRadio"], [data-testid="stRadio"] * { color:#18181B !important; }
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] *,
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *,
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] *,
+[data-testid="stAlert"], [data-testid="stAlert"] * { color:#18181B !important; }
+[data-testid="stSidebar"] { background:#18181B !important; color-scheme:dark; }
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"],
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] *,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] *,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] *,
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] label * { color:#F4F3EF !important; }
+[data-testid="stSidebar"] > div { background:#18181B !important; }
 .block-container { padding-top:1.8rem; max-width:1440px; }
 h1,h2,h3,[data-testid="stHeading"] { font-family:'IBM Plex Sans',sans-serif !important; color:#18181B; letter-spacing:-.025em; font-weight:600; }
 h1 { font-size:2.7rem !important; line-height:1.02 !important; }
