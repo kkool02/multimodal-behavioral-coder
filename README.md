@@ -1,5 +1,5 @@
 # Multimodal Behavioral Coding & Egocentric Attention Workbench
-
+**Live Interactive App:** [https://behavioral-coder.streamlit.app](https://behavioral-coder.streamlit.app)
 An interactive methods prototype for developmental psychology and child word-learning research. Its visual system borrows the disciplined grids, technical labeling, and semantic color restraint of the 1975 NASA Graphic Standards Manual and Dieter Rams/Braun instrument design: technical paper, white surfaces, graphite text, NASA blue for high-dominance scenes, and signal orange only for spoken-word events and primary actions.
 
 ## Run the workbench
