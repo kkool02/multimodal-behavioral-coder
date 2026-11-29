@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 try:
     import streamlit_shadcn_ui as ui
@@ -153,48 +154,56 @@ if data is not None:
             show_metric(label, value, detail, f"session_metric_{label.lower().replace(' ', '_')}")
 
     st.markdown('<div class="section-index">02 // MULTIMODAL TIMELINE</div>', unsafe_allow_html=True)
-    timeline = go.Figure()
+    timeline = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=.14,
+                             row_heights=[.56, .44],
+                             subplot_titles=("VISUAL DOMINANCE · FRAME AREA", "GAZE STATE AND BEHAVIORAL EVENTS"))
     high_scene = data.target_area_pct >= 50
     low_scene = ~high_scene
     timeline.add_trace(go.Scatter(x=data.timestamp_sec, y=data.target_area_pct.where(low_scene),
                                   name="Cluttered / <50%", mode="markers+lines",
                                   line=dict(color="#78716C", width=1.5), marker=dict(color="#78716C", size=4),
-                                  connectgaps=False, yaxis="y"))
+                                  connectgaps=False), row=1, col=1)
     timeline.add_trace(go.Scatter(x=data.timestamp_sec, y=data.target_area_pct.where(high_scene),
                                   name="High dominance / ≥50%", mode="markers+lines",
                                   line=dict(color="#0369A1", width=2), marker=dict(color="#0369A1", size=5),
-                                  connectgaps=False, yaxis="y"))
-    timeline.add_hline(y=50, line_dash="dash", line_color="#78716C", opacity=.8)
+                                  connectgaps=False), row=1, col=1)
+    timeline.add_hline(y=50, line_dash="dash", line_color="#78716C", opacity=.8, row=1, col=1)
     target_codes, target_names = pd.factorize(data.gaze_target)
     timeline.add_trace(go.Scatter(x=data.timestamp_sec, y=target_codes, name="Gaze target",
                                   mode="markers+lines", line=dict(color="#18181B", shape="hv", width=1.5),
                                   marker=dict(size=4, color="#18181B"), text=data.gaze_target,
-                                  hovertemplate="%{x:.2f}s · %{text}<extra>Gaze target</extra>", yaxis="y2"))
+                                  hovertemplate="%{x:.2f}s · %{text}<extra>Gaze target</extra>"), row=2, col=1)
     reaches = data.hand_reach.fillna("").ne("none") & data.hand_reach.fillna("").ne("")
-    timeline.add_trace(go.Scatter(x=data.loc[reaches, "timestamp_sec"], y=["Reach"] * int(reaches.sum()),
-                                  mode="markers", name="Hand reach", marker=dict(symbol="triangle-up", size=9, color="#78716C"), yaxis="y3"))
+    n_states = len(target_names)
+    reach_lane, speech_lane = n_states, n_states + 1
+    timeline.add_trace(go.Scatter(x=data.loc[reaches, "timestamp_sec"], y=[reach_lane] * int(reaches.sum()),
+                                  mode="markers", name="Hand reach", text=data.loc[reaches, "hand_reach"],
+                                  hovertemplate="%{x:.2f}s · reach: %{text}<extra></extra>",
+                                  marker=dict(symbol="triangle-up", size=9, color="#78716C")), row=2, col=1)
     speech_rows = data.loc[has_word]
-    timeline.add_trace(go.Scatter(x=speech_rows.timestamp_sec, y=["Spoken word"] * len(speech_rows),
+    timeline.add_trace(go.Scatter(x=speech_rows.timestamp_sec, y=[speech_lane] * len(speech_rows),
                                   mode="markers+text", name="Spoken word", text=speech_rows.spoken_word,
-                                  textposition="top center", marker=dict(symbol="diamond", size=9, color="#EA580C"), yaxis="y3"))
+                                  textposition="top center", hovertemplate="%{x:.2f}s · word: %{text}<extra></extra>",
+                                  marker=dict(symbol="diamond", size=9, color="#EA580C")), row=2, col=1)
     session_end = float(data.timestamp_sec.max()) if len(data) else 0.0
     scrub_time_sec = (frame_index / 59) * session_end if session_end > 0 else 0.0
     active_scene_row = scene_data.iloc[frame_index]
     scrub_color = "#0369A1" if active_scene_row.target_area_pct >= 50 else "#78716C"
     timeline.add_vline(x=scrub_time_sec, line_color=scrub_color, line_width=1.5, opacity=.9,
-                       annotation_text=f"Frame {frame_index + 1:02d}", annotation_position="top left")
+                       annotation_text=f"Frame {frame_index + 1:02d}", annotation_position="top left",
+                       row="all", col=1)
     timeline.update_layout(height=530, template="plotly_white", paper_bgcolor="#F4F3EF", plot_bgcolor="#FFFFFF",
-                           margin=dict(l=40, r=45, t=92, b=42), hovermode="x unified",
+                           margin=dict(l=45, r=35, t=112, b=48), hovermode="x unified",
                            legend=dict(orientation="h", x=0, y=1.10, xanchor="left", yanchor="bottom",
                                        bgcolor="rgba(244,243,239,.8)"),
-                           xaxis=dict(title="TIME (SECONDS)", gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
+                           xaxis=dict(gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
+                           xaxis2=dict(title="TIME (SECONDS)", gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
                            yaxis=dict(title="FRAME AREA (%)", range=[0, 100], gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
-                           yaxis2=dict(title="GAZE STATE", overlaying="y", side="right", anchor="x",
-                                       tickmode="array", tickvals=list(range(len(target_names))), ticktext=list(target_names),
-                                       tickfont=dict(family="IBM Plex Mono"), showgrid=False),
-                           yaxis3=dict(title="EVENTS", domain=[0, .28], anchor="x", showgrid=False,
-                                       tickfont=dict(family="IBM Plex Mono"),
-                                       categoryorder="array", categoryarray=["Reach", "Spoken word"]))
+                           yaxis2=dict(title="STATE / EVENT", range=[-.5, speech_lane + .5],
+                                       tickmode="array", tickvals=list(range(n_states + 2)),
+                                       ticktext=list(target_names) + ["Hand reach", "Spoken word"],
+                                       gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")))
+    timeline.update_annotations(font=dict(family="IBM Plex Mono", size=11, color="#18181B"))
     st.plotly_chart(timeline, width="stretch", key="multimodal_timeline")
     st.caption(f"Scrubber position is shown at {scrub_time_sec:.2f} s of the session.")
 
