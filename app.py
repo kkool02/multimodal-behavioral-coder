@@ -49,9 +49,12 @@ html, body, [class*="css"] { font-family:'IBM Plex Sans',sans-serif; }
 h1,h2,h3,[data-testid="stHeading"] { font-family:'IBM Plex Sans',sans-serif !important; color:#18181B; letter-spacing:-.025em; font-weight:600; }
 h1 { font-size:2.7rem !important; line-height:1.02 !important; }
 h2 { font-size:1.5rem !important; }
-[data-testid="stMetric"] { background:#FFFFFF; border:1.5px solid #D6D3D1; border-radius:4px; padding:14px 16px; }
-[data-testid="stMetricLabel"] { color:#57534E; text-transform:uppercase; letter-spacing:.04em; font-size:.76rem; }
+[data-testid="stMetric"] { background:#FFFFFF; border:1.5px solid #D6D3D1; border-radius:4px; padding:18px 16px 14px; min-height:112px; box-sizing:border-box; overflow:visible; }
+[data-testid="stMetricLabel"] { color:#18181B; text-transform:uppercase; letter-spacing:.035em; font-size:.74rem; line-height:1.35; white-space:normal; overflow-wrap:anywhere; margin-bottom:.3rem; }
 [data-testid="stMetricValue"] { font-family:'IBM Plex Mono',monospace; font-variant-numeric:tabular-nums; }
+.st-key-kpi-row { padding:.35rem .1rem .5rem; overflow:visible; }
+.st-key-kpi-row [data-testid="stColumn"], .st-key-kpi-row [data-testid="stElementContainer"] { overflow:visible !important; }
+.st-key-kpi-row [data-testid="stElementContainer"] { padding-top:5px; min-height:112px; }
 .lab-kicker { color:#0369A1; text-transform:uppercase; letter-spacing:.12em; font:500 .75rem 'IBM Plex Mono',monospace; }
 .lab-subtitle { color:#57534E; max-width:880px; font-size:.98rem; }
 .lab-note { color:#57534E; font-size:.88rem; }
@@ -144,14 +147,15 @@ if data is not None:
     high_rate = float((data.target_area_pct >= 50).mean() * 100)
     lift_label = f"{mapping['lift_pct']:+.1f} pp" if pd.notna(mapping["lift_pct"]) else "Not estimable"
     st.markdown('<div class="section-index">SESSION SUMMARY</div>', unsafe_allow_html=True)
-    metrics = st.columns(4)
-    metric_data = [("Coded frames", f"{len(data):,}", "Frame-sampled observations"),
-                   ("Joint-attention alignment", f"{aligned_rate:.1f}%" if has_word.any() else "N/A", "Among timestamped word samples"),
-                   ("High-dominance gaze", f"{high_rate:.1f}%", "Frames with target area ≥ 50%"),
-                   ("Mapping accuracy lift", lift_label, "High dominance minus cluttered scenes")]
-    for column, (label, value, detail) in zip(metrics, metric_data):
-        with column:
-            show_metric(label, value, detail, f"session_metric_{label.lower().replace(' ', '_')}")
+    with st.container(key="kpi-row"):
+        metrics = st.columns(4, gap="small")
+        metric_data = [("Total Coded Frames", f"{len(data):,}", "Frame-sampled observations"),
+                       ("Joint-Attention Alignment", f"{aligned_rate:.1f}%" if has_word.any() else "N/A", "Among timestamped word samples"),
+                       ("High-Dominance Gaze", f"{high_rate:.1f}%", "Frames with target area ≥ 50%"),
+                       ("Embodied Word-Mapping Lift", lift_label, "High dominance minus cluttered scenes")]
+        for column, (label, value, detail) in zip(metrics, metric_data):
+            with column:
+                show_metric(label, value, detail, f"session_metric_{label.lower().replace(' ', '_')}")
 
     st.markdown('<div class="section-index">02 // MULTIMODAL TIMELINE</div>', unsafe_allow_html=True)
     timeline = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=.14,
@@ -194,8 +198,9 @@ if data is not None:
                        row="all", col=1)
     timeline.update_layout(height=530, template="plotly_white", paper_bgcolor="#F4F3EF", plot_bgcolor="#FFFFFF",
                            margin=dict(l=45, r=35, t=112, b=48), hovermode="x unified",
-                           legend=dict(orientation="h", x=0, y=1.10, xanchor="left", yanchor="bottom",
-                                       bgcolor="rgba(244,243,239,.8)"),
+                           font=dict(family="IBM Plex Mono, monospace", size=12, color="#18181B"),
+                           legend=dict(orientation="h", yanchor="bottom", y=1.06, xanchor="left", x=0,
+                                       font=dict(size=12, color="#18181B"), bgcolor="rgba(244,243,239,.8)"),
                            xaxis=dict(gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
                            xaxis2=dict(title="TIME (SECONDS)", gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
                            yaxis=dict(title="FRAME AREA (%)", range=[0, 100], gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
@@ -203,7 +208,13 @@ if data is not None:
                                        tickmode="array", tickvals=list(range(n_states + 2)),
                                        ticktext=list(target_names) + ["Hand reach", "Spoken word"],
                                        gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")))
-    timeline.update_annotations(font=dict(family="IBM Plex Mono", size=11, color="#18181B"))
+    timeline.update_xaxes(tickfont=dict(size=11, color="#18181B"),
+                          title_font=dict(size=12, color="#18181B"),
+                          gridcolor="#E7E5E4", linecolor="#A8A29E")
+    timeline.update_yaxes(tickfont=dict(size=11, color="#18181B"),
+                          title_font=dict(size=12, color="#18181B"),
+                          gridcolor="#E7E5E4", linecolor="#A8A29E")
+    timeline.update_annotations(font=dict(family="IBM Plex Mono, monospace", size=12, color="#18181B"))
     st.plotly_chart(timeline, width="stretch", key="multimodal_timeline")
     st.caption(f"Scrubber position is shown at {scrub_time_sec:.2f} s of the session.")
 
@@ -215,13 +226,19 @@ if data is not None:
             st.write("Comparison needs spoken-word samples in both dominance strata.")
 
     st.subheader("Frame and event records")
-    frame_tab, event_tab = st.tabs(["Frame-level coding", "Datavyu / ELAN event log"])
-    with frame_tab:
-        st.dataframe(data, width="stretch", height=320, hide_index=True)
-        st.download_button("Download frame CSV", data.to_csv(index=False).encode(), "coding_output.csv", "text/csv", key="download_frame_csv")
-    with event_tab:
-        st.dataframe(events, width="stretch", height=320, hide_index=True)
-        st.download_button("Download event CSV", events.to_csv(index=False).encode(), "behavior_events.csv", "text/csv", key="download_event_csv")
+    download_frame_col, download_event_col = st.columns(2, gap="small")
+    with download_frame_col:
+        st.download_button("Download Frame CSV", data.to_csv(index=False).encode(), "coding_output.csv",
+                           "text/csv", key="download_frame_csv", width="stretch")
+    with download_event_col:
+        st.download_button("Download Datavyu Event Log", events.to_csv(index=False).encode(),
+                           "behavior_events.csv", "text/csv", key="download_datavyu_event_log", width="stretch")
+    with st.expander("Inspect Raw Frame & Datavyu Event Tables"):
+        frame_tab, event_tab = st.tabs(["Frame-level coding", "Datavyu / ELAN event log"])
+        with frame_tab:
+            st.dataframe(data, width="stretch", height=320, hide_index=True)
+        with event_tab:
+            st.dataframe(events, width="stretch", height=320, hide_index=True)
     if preview_bytes:
         st.video(preview_bytes)
         st.download_button("Download annotated video", preview_bytes, "annotated_demo.mp4", "video/mp4", key="download_annotated_video")
@@ -262,11 +279,19 @@ for condition in ["Egocentric Toddler View", "Wide-Angle Adult View"]:
 curve.update_layout(height=400, template="plotly_white", paper_bgcolor="#F4F3EF", plot_bgcolor="#FFFFFF",
                     title=dict(text="MAPPING ACCURACY BY NAMING TRIAL", x=0, y=.94,
                                font=dict(family="IBM Plex Sans", size=15, color="#18181B")),
+                    font=dict(family="IBM Plex Mono, monospace", size=12, color="#18181B"),
                     margin=dict(l=45, r=20, t=104, b=45),
-                    legend=dict(orientation="h", x=0, y=1.10, xanchor="left", yanchor="bottom"),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.06, xanchor="left", x=0,
+                                font=dict(size=12, color="#18181B")),
                     xaxis_title="NAMING TRIAL", yaxis_title="MAPPING ACCURACY (%)",
                     yaxis=dict(range=[0, 100], gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")),
                     xaxis=dict(dtick=2, gridcolor="#D6D3D1", tickfont=dict(family="IBM Plex Mono")))
+curve.update_xaxes(tickfont=dict(size=11, color="#18181B"),
+                   title_font=dict(size=12, color="#18181B"),
+                   gridcolor="#E7E5E4", linecolor="#A8A29E")
+curve.update_yaxes(tickfont=dict(size=11, color="#18181B"),
+                   title_font=dict(size=12, color="#18181B"),
+                   gridcolor="#E7E5E4", linecolor="#A8A29E")
 st.plotly_chart(curve, width="stretch", key="vocabulary_learning_curve")
 st.caption("Toy model: dominance changes the probability that the intended referent is encoded; evidence accumulates across five labels. Error bars show simulation quantiles. This is a conceptual illustration, not a fitted child-learning model.")
 
